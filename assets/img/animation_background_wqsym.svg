@@ -1,0 +1,114 @@
+<svg viewBox="0 0 1600 900" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#343a40"/></marker></defs>
+<path d="M315,640 Q400.0,530.0 485,640" fill="none" stroke="#bd5d38" stroke-width="6" stroke-linecap="round"/>
+<path d="M315,640 Q400.0,640.0 485,640" fill="none" stroke="#2b7a99" stroke-width="6" stroke-linecap="round"/>
+<path d="M315,640 Q400.0,750.0 485,640" fill="none" stroke="#5a8f3c" stroke-width="6" stroke-linecap="round"/>
+<circle cx="315" cy="640" r="9" fill="#343a40"/>
+<circle cx="485" cy="640" r="9" fill="#343a40"/>
+<text x="250" y="650" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="34" fill="#343a40" text-anchor="end" >M</text>
+<circle cx="795" cy="640" r="9" fill="#343a40"/>
+<circle cx="905" cy="640" r="9" fill="#343a40"/>
+<path d="M795,640 Q850.0,640.0 905,640" fill="none" stroke="#5a8f3c" stroke-width="6" stroke-linecap="round"/>
+<circle cx="795" cy="640" r="9" fill="#343a40"/>
+<circle cx="905" cy="640" r="9" fill="#343a40"/>
+<text x="1000" y="651" font-family="Georgia, 'Times New Roman', serif" font-style="normal" font-size="36" fill="#343a40" text-anchor="middle" >⊗</text>
+<path d="M1150,640 C1080,585 1080,695 1150,640" fill="none" stroke="#bd5d38" stroke-width="6" stroke-linecap="round"/>
+<path d="M1150,640 C1220,585 1220,695 1150,640" fill="none" stroke="#2b7a99" stroke-width="6" stroke-linecap="round"/>
+<circle cx="1150" cy="640" r="9" fill="#343a40"/>
+<rect x="214.5" y="176.0" width="41.0" height="24.0" rx="12.0" fill="#ffffff" stroke="#343a40" stroke-width="1.4" opacity="1"/>
+<circle cx="226.5" cy="188.0" r="6.0" fill="#bd5d38" opacity="1"/>
+<circle cx="243.5" cy="188.0" r="6.0" fill="#2b7a99" opacity="1"/>
+<rect x="261.5" y="176.0" width="24.0" height="24.0" rx="12.0" fill="#ffffff" stroke="#343a40" stroke-width="1.4" opacity="1"/>
+<circle cx="273.5" cy="188.0" r="6.0" fill="#5a8f3c" opacity="1"/>
+<text x="325.0" y="197" font-family="Georgia, 'Times New Roman', serif" font-style="normal" font-size="26" fill="#343a40" text-anchor="middle" >+</text>
+<rect x="364.5" y="176.0" width="41.0" height="24.0" rx="12.0" fill="#ffffff" stroke="#343a40" stroke-width="1.4" opacity="0.35"/>
+<circle cx="376.5" cy="188.0" r="6.0" fill="#bd5d38" opacity="0.35"/>
+<circle cx="393.5" cy="188.0" r="6.0" fill="#5a8f3c" opacity="0.35"/>
+<rect x="411.5" y="176.0" width="24.0" height="24.0" rx="12.0" fill="#ffffff" stroke="#343a40" stroke-width="1.4" opacity="0.35"/>
+<circle cx="423.5" cy="188.0" r="6.0" fill="#2b7a99" opacity="0.35"/>
+<text x="475.0" y="197" font-family="Georgia, 'Times New Roman', serif" font-style="normal" font-size="26" fill="#343a40" text-anchor="middle" >+</text>
+<rect x="514.5" y="176.0" width="41.0" height="24.0" rx="12.0" fill="#ffffff" stroke="#343a40" stroke-width="1.4" opacity="0.35"/>
+<circle cx="526.5" cy="188.0" r="6.0" fill="#2b7a99" opacity="0.35"/>
+<circle cx="543.5" cy="188.0" r="6.0" fill="#5a8f3c" opacity="0.35"/>
+<rect x="561.5" y="176.0" width="24.0" height="24.0" rx="12.0" fill="#ffffff" stroke="#343a40" stroke-width="1.4" opacity="0.35"/>
+<circle cx="573.5" cy="188.0" r="6.0" fill="#bd5d38" opacity="0.35"/>
+<text x="633.0" y="197" font-family="Georgia, 'Times New Roman', serif" font-style="normal" font-size="26" fill="#343a40" text-anchor="middle" >+</text>
+<rect x="208.0" y="238.0" width="24.0" height="24.0" rx="12.0" fill="#ffffff" stroke="#343a40" stroke-width="1.4" opacity="1"/>
+<circle cx="220.0" cy="250.0" r="6.0" fill="#bd5d38" opacity="1"/>
+<rect x="238.0" y="238.0" width="24.0" height="24.0" rx="12.0" fill="#ffffff" stroke="#343a40" stroke-width="1.4" opacity="1"/>
+<circle cx="250.0" cy="250.0" r="6.0" fill="#2b7a99" opacity="1"/>
+<rect x="268.0" y="238.0" width="24.0" height="24.0" rx="12.0" fill="#ffffff" stroke="#343a40" stroke-width="1.4" opacity="1"/>
+<circle cx="280.0" cy="250.0" r="6.0" fill="#5a8f3c" opacity="1"/>
+<text x="325.0" y="259" font-family="Georgia, 'Times New Roman', serif" font-style="normal" font-size="26" fill="#343a40" text-anchor="middle" >+</text>
+<rect x="358.0" y="238.0" width="24.0" height="24.0" rx="12.0" fill="#ffffff" stroke="#343a40" stroke-width="1.4" opacity="1"/>
+<circle cx="370.0" cy="250.0" r="6.0" fill="#2b7a99" opacity="1"/>
+<rect x="388.0" y="238.0" width="24.0" height="24.0" rx="12.0" fill="#ffffff" stroke="#343a40" stroke-width="1.4" opacity="1"/>
+<circle cx="400.0" cy="250.0" r="6.0" fill="#bd5d38" opacity="1"/>
+<rect x="418.0" y="238.0" width="24.0" height="24.0" rx="12.0" fill="#ffffff" stroke="#343a40" stroke-width="1.4" opacity="1"/>
+<circle cx="430.0" cy="250.0" r="6.0" fill="#5a8f3c" opacity="1"/>
+<text x="475.0" y="259" font-family="Georgia, 'Times New Roman', serif" font-style="normal" font-size="26" fill="#343a40" text-anchor="middle" >+</text>
+<rect x="508.0" y="238.0" width="24.0" height="24.0" rx="12.0" fill="#ffffff" stroke="#343a40" stroke-width="1.4" opacity="0.35"/>
+<circle cx="520.0" cy="250.0" r="6.0" fill="#bd5d38" opacity="0.35"/>
+<rect x="538.0" y="238.0" width="24.0" height="24.0" rx="12.0" fill="#ffffff" stroke="#343a40" stroke-width="1.4" opacity="0.35"/>
+<circle cx="550.0" cy="250.0" r="6.0" fill="#5a8f3c" opacity="0.35"/>
+<rect x="568.0" y="238.0" width="24.0" height="24.0" rx="12.0" fill="#ffffff" stroke="#343a40" stroke-width="1.4" opacity="0.35"/>
+<circle cx="580.0" cy="250.0" r="6.0" fill="#2b7a99" opacity="0.35"/>
+<text x="633.0" y="259" font-family="Georgia, 'Times New Roman', serif" font-style="normal" font-size="26" fill="#343a40" text-anchor="middle" >+</text>
+<rect x="208.0" y="300.0" width="24.0" height="24.0" rx="12.0" fill="#ffffff" stroke="#343a40" stroke-width="1.4" opacity="0.35"/>
+<circle cx="220.0" cy="312.0" r="6.0" fill="#5a8f3c" opacity="0.35"/>
+<rect x="238.0" y="300.0" width="24.0" height="24.0" rx="12.0" fill="#ffffff" stroke="#343a40" stroke-width="1.4" opacity="0.35"/>
+<circle cx="250.0" cy="312.0" r="6.0" fill="#bd5d38" opacity="0.35"/>
+<rect x="268.0" y="300.0" width="24.0" height="24.0" rx="12.0" fill="#ffffff" stroke="#343a40" stroke-width="1.4" opacity="0.35"/>
+<circle cx="280.0" cy="312.0" r="6.0" fill="#2b7a99" opacity="0.35"/>
+<text x="325.0" y="321" font-family="Georgia, 'Times New Roman', serif" font-style="normal" font-size="26" fill="#343a40" text-anchor="middle" >+</text>
+<rect x="358.0" y="300.0" width="24.0" height="24.0" rx="12.0" fill="#ffffff" stroke="#343a40" stroke-width="1.4" opacity="0.35"/>
+<circle cx="370.0" cy="312.0" r="6.0" fill="#2b7a99" opacity="0.35"/>
+<rect x="388.0" y="300.0" width="24.0" height="24.0" rx="12.0" fill="#ffffff" stroke="#343a40" stroke-width="1.4" opacity="0.35"/>
+<circle cx="400.0" cy="312.0" r="6.0" fill="#5a8f3c" opacity="0.35"/>
+<rect x="418.0" y="300.0" width="24.0" height="24.0" rx="12.0" fill="#ffffff" stroke="#343a40" stroke-width="1.4" opacity="0.35"/>
+<circle cx="430.0" cy="312.0" r="6.0" fill="#bd5d38" opacity="0.35"/>
+<text x="475.0" y="321" font-family="Georgia, 'Times New Roman', serif" font-style="normal" font-size="26" fill="#343a40" text-anchor="middle" >+</text>
+<rect x="508.0" y="300.0" width="24.0" height="24.0" rx="12.0" fill="#ffffff" stroke="#343a40" stroke-width="1.4" opacity="0.35"/>
+<circle cx="520.0" cy="312.0" r="6.0" fill="#5a8f3c" opacity="0.35"/>
+<rect x="538.0" y="300.0" width="24.0" height="24.0" rx="12.0" fill="#ffffff" stroke="#343a40" stroke-width="1.4" opacity="0.35"/>
+<circle cx="550.0" cy="312.0" r="6.0" fill="#2b7a99" opacity="0.35"/>
+<rect x="568.0" y="300.0" width="24.0" height="24.0" rx="12.0" fill="#ffffff" stroke="#343a40" stroke-width="1.4" opacity="0.35"/>
+<circle cx="580.0" cy="312.0" r="6.0" fill="#bd5d38" opacity="0.35"/>
+<text x="400" y="150" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="30" fill="#343a40" text-anchor="middle" >ψ(M)</text>
+<rect x="785.0" y="238.0" width="24.0" height="24.0" rx="12.0" fill="#ffffff" stroke="#343a40" stroke-width="1.4" opacity="1"/>
+<circle cx="797.0" cy="250.0" r="6.0" fill="#5a8f3c" opacity="1"/>
+<text x="845" y="261" font-family="Georgia, 'Times New Roman', serif" font-style="normal" font-size="36" fill="#343a40" text-anchor="middle" >⊗</text>
+<text x="880" y="262" font-family="Georgia, 'Times New Roman', serif" font-style="normal" font-size="40" fill="#343a40" text-anchor="middle" >(</text>
+<rect x="900.0" y="238.0" width="41.0" height="24.0" rx="12.0" fill="#ffffff" stroke="#343a40" stroke-width="1.4" opacity="1"/>
+<circle cx="912.0" cy="250.0" r="6.0" fill="#bd5d38" opacity="1"/>
+<circle cx="929.0" cy="250.0" r="6.0" fill="#2b7a99" opacity="1"/>
+<text x="963.0" y="259" font-family="Georgia, 'Times New Roman', serif" font-style="normal" font-size="26" fill="#343a40" text-anchor="middle" >+</text>
+<rect x="985.0" y="238.0" width="24.0" height="24.0" rx="12.0" fill="#ffffff" stroke="#343a40" stroke-width="1.4" opacity="1"/>
+<circle cx="997.0" cy="250.0" r="6.0" fill="#bd5d38" opacity="1"/>
+<rect x="1015.0" y="238.0" width="24.0" height="24.0" rx="12.0" fill="#ffffff" stroke="#343a40" stroke-width="1.4" opacity="1"/>
+<circle cx="1027.0" cy="250.0" r="6.0" fill="#2b7a99" opacity="1"/>
+<text x="1061.0" y="259" font-family="Georgia, 'Times New Roman', serif" font-style="normal" font-size="26" fill="#343a40" text-anchor="middle" >+</text>
+<rect x="1083.0" y="238.0" width="24.0" height="24.0" rx="12.0" fill="#ffffff" stroke="#343a40" stroke-width="1.4" opacity="1"/>
+<circle cx="1095.0" cy="250.0" r="6.0" fill="#2b7a99" opacity="1"/>
+<rect x="1113.0" y="238.0" width="24.0" height="24.0" rx="12.0" fill="#ffffff" stroke="#343a40" stroke-width="1.4" opacity="1"/>
+<circle cx="1125.0" cy="250.0" r="6.0" fill="#bd5d38" opacity="1"/>
+<text x="1151.0" y="262" font-family="Georgia, 'Times New Roman', serif" font-style="normal" font-size="40" fill="#343a40" text-anchor="middle" >)</text>
+<circle cx="1430" cy="445" r="62" fill="#fff5ef" stroke="#bd5d38" stroke-width="3"/>
+<text x="1430" y="469" font-family="Georgia, 'Times New Roman', serif" font-style="normal" font-size="68" fill="#bd5d38" text-anchor="middle" >ℚ</text>
+<path d="M400,490 L400,355" fill="none" stroke="#343a40" stroke-width="2.6" marker-end="url(#head)"/>
+<text x="378" y="460" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="34" fill="#343a40" text-anchor="end" >ψ</text>
+<path d="M1000,540 L1000,295" fill="none" stroke="#343a40" stroke-width="2.6" marker-end="url(#head)"/>
+<text x="1020" y="460" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="30" fill="#343a40" text-anchor="start" >ψ ⊗ ψ</text>
+<path d="M570,640 L755,640" fill="none" stroke="#343a40" stroke-width="2.6" marker-end="url(#head)"/>
+<text x="665.0" y="695" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="32" fill="#343a40" text-anchor="middle" >Δ</text>
+<text x="688.0" y="706" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="20" fill="#343a40" text-anchor="middle" >F</text>
+<path d="M655,250 L770,250" fill="none" stroke="#343a40" stroke-width="2.6" marker-end="url(#head)"/>
+<text x="705.0" y="228" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="32" fill="#343a40" text-anchor="middle" >Δ</text>
+<text x="728.0" y="239" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="20" fill="#343a40" text-anchor="middle" >F</text>
+<path d="M1250,270 L1370,400" fill="none" stroke="#343a40" stroke-width="2.6" marker-end="url(#head)"/>
+<text x="1300" y="305" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="30" fill="#343a40" text-anchor="start" >a</text>
+<text x="1318" y="290" font-family="Georgia, 'Times New Roman', serif" font-style="normal" font-size="18" fill="#343a40" text-anchor="start" >⊗2</text>
+<path d="M1250,620 L1370,490" fill="none" stroke="#343a40" stroke-width="2.6" marker-end="url(#head)" stroke-dasharray="4 10" stroke-linecap="round"/>
+<text x="1340" y="625" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="48" fill="#bd5d38" text-anchor="middle" >?</text>
+<path d="M460,140 Q1100,-40 1430,370" fill="none" stroke="#343a40" stroke-width="2.6" marker-end="url(#head)"/>
+</svg>

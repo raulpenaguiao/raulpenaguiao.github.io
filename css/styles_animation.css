@@ -73,13 +73,14 @@
 /* Background image for the animation section */
 #animation {
     position: relative;
-    background-image: url('../assets/img/animation_background.svg');
-    background-size: cover;
-    background-position: center;
+    background-image: url('../assets/img/animation_background_wqsym.svg');
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center top;
     max-width: 100%;
     aspect-ratio: 16/9; 
-    mask-image: linear-gradient(to bottom, black 30%, transparent);
-    -webkit-mask-image: linear-gradient(to bottom, black 30%, transparent);
+    mask-image: linear-gradient(to bottom, black 75%, transparent);
+    -webkit-mask-image: linear-gradient(to bottom, black 75%, transparent);
 }
 
 
