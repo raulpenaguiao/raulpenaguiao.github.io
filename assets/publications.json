@@ -1,6 +1,26 @@
 {
     "publications": [
         {
+        "name": "CWQSM2",
+        "title": "Chromatic word-quasisymmetric functions of matroids II: Linear independence",
+        "other-authors": [{
+            "name": "Sophie Rehberg",
+            "url": "https://sophie-rehberg.de/"
+        }],
+        "date": "27 November, 2026",
+        "arxiv-url": "https://arxiv.org/abs/2611.37530"
+        },
+        {
+        "name": "CWQSM",
+        "title": "Chromatic word-quasisymmetric functions of matroids",
+        "other-authors": [{
+            "name": "Sophie Rehberg",
+            "url": "https://sophie-rehberg.de/"
+        }],
+        "date": "24 September, 2026",
+        "arxiv-url": "https://arxiv.org/abs/2609.29927"
+        },
+        {
         "name": "DFRPD",
         "title": "The dimension of the feasible region of pattern densities",
         "other-authors": [{
