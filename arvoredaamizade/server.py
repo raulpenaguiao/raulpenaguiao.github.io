@@ -1,18 +1,29 @@
 #!/usr/bin/env python3
-"""Árvore da Amizade - tiny dependency-free server.
+"""Friendship Tree - tiny dependency-free server.
 
-Serves the static page and a JSON API that stores the tree in data/tree.json.
+Serves the static page and a JSON API. The ONLY source of truth is the
+append-only, hash-chained operation log (data/changes.jsonl); data/tree.json is
+just a convenience snapshot. The current state is always
+    fold(apply, log entries in order)
+so it can be reconstructed exactly by replaying the log.
 
-    python3 server.py [port]          # default 8002, binds to 127.0.0.1
+    python3 server.py [port]     # serve on 127.0.0.1 (default 8002)
+    python3 server.py --verify   # check the hash chain, replay, compare to snapshot
 
-API (all JSON), relative to /arvoredaamizade/:
-    GET  api/nodes                list all nodes
-    POST api/nodes                create a node
-    PUT  api/nodes/<id>           edit a node
-    POST api/merge                {"keep": id, "remove": id}
+API (JSON), relative to /arvoredaamizade/:
+    GET    api/nodes          list nodes
+    POST   api/nodes          create
+    PUT    api/nodes/<id>     edit
+    DELETE api/nodes/<id>     delete (children move to the deleted node's parent)
+    POST   api/merge          {"first": id, "second": id}
 
 Node: {id, name, nameUnknown, owner, parentId (null = no known parent)}
+
+Log entry: {seq, t, op, args, prev, hash}; hash = sha256(prev + canonical JSON of
+the entry without "hash"). Args are fully explicit (generated ids and merge
+results included), so replay never depends on server logic or on randomness.
 """
+import hashlib
 import json
 import os
 import re
@@ -24,13 +35,15 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.environ.get("ARVORE_DATA_DIR", os.path.join(HERE, "data"))
-DATA_FILE = os.path.join(DATA_DIR, "tree.json")
+SNAPSHOT = os.path.join(DATA_DIR, "tree.json")
 LOG_FILE = os.path.join(DATA_DIR, "changes.jsonl")
 STATIC = {"": "index.html", "index.html": "index.html", "style.css": "style.css", "app.js": "app.js"}
 TYPES = {".html": "text/html", ".css": "text/css", ".js": "application/javascript"}
 MAX_BODY = 8 * 1024
 MAX_LEN = 80
+GENESIS = "0" * 64
 LOCK = threading.Lock()
+STATE = {"nodes": [], "seq": 0, "hash": GENESIS}
 
 
 class ApiError(Exception):
@@ -39,24 +52,71 @@ class ApiError(Exception):
         self.status, self.message = status, message
 
 
-def load():
+# ---------- pure state transitions (used live AND on replay) ----------
+def apply(nodes, op, a):
+    nodes = [dict(n) for n in nodes]
+    if op == "create":
+        nodes.append(dict(a["node"]))
+    elif op == "edit":
+        next(n for n in nodes if n["id"] == a["id"]).update(a["fields"])
+    elif op == "delete":
+        gone = next(n for n in nodes if n["id"] == a["id"])
+        for n in nodes:
+            if n["parentId"] == a["id"]:
+                n["parentId"] = gone["parentId"]
+        nodes = [n for n in nodes if n["id"] != a["id"]]
+    elif op == "merge":
+        for n in nodes:
+            if n["parentId"] == a["remove"]:
+                n["parentId"] = a["keep"]
+        next(n for n in nodes if n["id"] == a["keep"]).update(a["result"])
+        nodes = [n for n in nodes if n["id"] != a["remove"]]
+    else:
+        raise ValueError("unknown op " + op)
+    return nodes
+
+
+def entry_hash(entry):
+    body = {k: v for k, v in entry.items() if k != "hash"}
+    canon = json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256((entry["prev"] + canon).encode()).hexdigest()
+
+
+def replay():
+    """Verify the chain and rebuild the state from the log. Raises on tampering."""
+    state = {"nodes": [], "seq": 0, "hash": GENESIS}
     try:
-        with open(DATA_FILE, encoding="utf-8") as f:
-            return json.load(f)
+        f = open(LOG_FILE, encoding="utf-8")
     except FileNotFoundError:
-        return []
+        return state
+    with f:
+        for line in f:
+            e = json.loads(line)
+            if e["seq"] != state["seq"] + 1 or e["prev"] != state["hash"] or e["hash"] != entry_hash(e):
+                raise RuntimeError(f"log corrupted at seq {e.get('seq')}")
+            state["nodes"] = apply(state["nodes"], e["op"], e["args"])
+            state["seq"], state["hash"] = e["seq"], e["hash"]
+    return state
 
 
-def save(nodes, action):
+def commit(op, args):
+    """Append the entry to the log (fsync) and only then update the in-memory state."""
+    new_nodes = apply(STATE["nodes"], op, args)
+    entry = {"seq": STATE["seq"] + 1, "t": int(time.time()), "op": op, "args": args, "prev": STATE["hash"]}
+    entry["hash"] = entry_hash(entry)
     os.makedirs(DATA_DIR, exist_ok=True)
-    tmp = DATA_FILE + ".tmp"
+    with open(LOG_FILE, "a", encoding="utf-8") as f:
+        f.write(json.dumps(entry, sort_keys=True, ensure_ascii=False) + "\n")
+        f.flush()
+        os.fsync(f.fileno())
+    STATE.update(nodes=new_nodes, seq=entry["seq"], hash=entry["hash"])
+    tmp = SNAPSHOT + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(nodes, f, ensure_ascii=False, indent=1)
-    os.replace(tmp, DATA_FILE)
-    with open(LOG_FILE, "a", encoding="utf-8") as f:  # audit trail, since anyone can edit
-        f.write(json.dumps({"t": int(time.time()), **action}, ensure_ascii=False) + "\n")
+        json.dump(new_nodes, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, SNAPSHOT)
 
 
+# ---------- validation ----------
 def descendants(nodes, node_id):
     out, stack = set(), [node_id]
     while stack:
@@ -68,48 +128,53 @@ def descendants(nodes, node_id):
     return out
 
 
+def find(nodes, node_id):
+    n = next((n for n in nodes if n["id"] == node_id), None)
+    if not n:
+        raise ApiError(404, "Node not found.")
+    return n
+
+
 def clean(body, nodes, self_id=None):
     if not isinstance(body, dict):
-        raise ApiError(400, "Pedido inválido.")
+        raise ApiError(400, "Invalid request.")
     unknown = bool(body.get("nameUnknown"))
     name = str(body.get("name") or "").strip()[:MAX_LEN]
     owner = str(body.get("owner") or "").strip()[:MAX_LEN]
     if not owner:
-        raise ApiError(400, "O nome do dono é obrigatório.")
+        raise ApiError(400, "The owner's name is required.")
     if unknown:
         name = ""
     elif not name:
-        raise ApiError(400, "Indique o nome da planta ou marque «nome desconhecido».")
-    parent = body.get("parentId")
-    if parent in ("", False):
-        parent = None
+        raise ApiError(400, "Enter the plant's name or tick “name unknown”.")
+    parent = body.get("parentId") or None
     if parent is not None:
         if not any(n["id"] == parent for n in nodes):
-            raise ApiError(400, "O pai escolhido não existe.")
+            raise ApiError(400, "The chosen parent does not exist.")
         if self_id and (parent == self_id or parent in descendants(nodes, self_id)):
-            raise ApiError(400, "Uma planta não pode descender de si própria.")
+            raise ApiError(400, "A plant cannot descend from itself.")
     return {"name": name, "nameUnknown": unknown, "owner": owner, "parentId": parent}
 
 
-def merge(nodes, keep_id, remove_id):
-    by_id = {n["id"]: n for n in nodes}
-    if keep_id == remove_id or keep_id not in by_id or remove_id not in by_id:
-        raise ApiError(400, "Escolha dois nós diferentes.")
-    if remove_id in descendants(nodes, keep_id) or keep_id in descendants(nodes, remove_id):
-        raise ApiError(400, "Não é possível juntar um nó com um seu descendente.")
-    keep, gone = by_id[keep_id], by_id[remove_id]
-    if keep["nameUnknown"] and not gone["nameUnknown"]:
-        keep["name"], keep["nameUnknown"] = gone["name"], False
-    if keep["parentId"] is None:
-        keep["parentId"] = gone["parentId"]
-    for n in nodes:
-        if n["parentId"] == remove_id:
-            n["parentId"] = keep_id
-    return [n for n in nodes if n["id"] != remove_id]
+def merge_result(nodes, first_id, second_id):
+    if first_id == second_id:
+        raise ApiError(400, "Pick two different nodes.")
+    a, b = find(nodes, first_id), find(nodes, second_id)
+    if b["id"] in descendants(nodes, a["id"]) or a["id"] in descendants(nodes, b["id"]):
+        raise ApiError(400, "Cannot merge a node with one of its own descendants.")
+    owners = [a["owner"]] if a["owner"] == b["owner"] else [a["owner"], b["owner"]]
+    owner = " & ".join(owners)[:MAX_LEN]
+    if a["nameUnknown"] and b["nameUnknown"]:
+        name, unknown = "", True
+    elif a["nameUnknown"] or b["nameUnknown"] or a["name"] == b["name"]:
+        name, unknown = (b if a["nameUnknown"] else a)["name"], False
+    else:
+        name, unknown = (a["name"] + " & " + b["name"])[:MAX_LEN], False
+    return {"name": name, "nameUnknown": unknown, "owner": owner, "parentId": a["parentId"] or b["parentId"]}
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Arvore/1.0"
+    server_version = "Arvore/2.0"
 
     def send_json(self, status, payload):
         data = json.dumps(payload, ensure_ascii=False).encode()
@@ -121,45 +186,43 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def route(self):
-        path = self.path.split("?", 1)[0]
-        m = re.match(r"^(?:/arvoredaamizade)?/(.*)$", path)
+        m = re.match(r"^(?:/arvoredaamizade)?/(.*)$", self.path.split("?", 1)[0])
         return m.group(1) if m else None
 
     def read_body(self):
         length = int(self.headers.get("Content-Length") or 0)
         if length > MAX_BODY:
-            raise ApiError(413, "Pedido demasiado grande.")
+            raise ApiError(413, "Request too large.")
         try:
             return json.loads(self.rfile.read(length) or b"{}")
         except ValueError:
-            raise ApiError(400, "JSON inválido.")
+            raise ApiError(400, "Invalid JSON.")
 
     def handle_api(self, method):
-        path = self.route()
+        path = self.route() or ""
         try:
-            if method == "GET" and path == "api/nodes":
-                return self.send_json(200, load())
-            body = self.read_body()
+            body = self.read_body() if method in ("POST", "PUT") else {}
             with LOCK:
-                nodes = load()
+                nodes = STATE["nodes"]
+                if method == "GET" and path == "api/nodes":
+                    return self.send_json(200, nodes)
                 if method == "POST" and path == "api/nodes":
-                    node = {"id": uuid.uuid4().hex[:12], **clean(body, nodes)}
-                    nodes.append(node)
-                    save(nodes, {"op": "create", "node": node})
-                    return self.send_json(201, nodes)
-                m = re.match(r"^api/nodes/([0-9a-f]+)$", path or "")
-                if method == "PUT" and m:
-                    node = next((n for n in nodes if n["id"] == m.group(1)), None)
-                    if not node:
-                        raise ApiError(404, "Nó não encontrado.")
-                    node.update(clean(body, nodes, node["id"]))
-                    save(nodes, {"op": "edit", "node": node})
-                    return self.send_json(200, nodes)
+                    commit("create", {"node": {"id": uuid.uuid4().hex[:12], **clean(body, nodes)}})
+                    return self.send_json(201, STATE["nodes"])
+                m = re.match(r"^api/nodes/([0-9a-f]+)$", path)
+                if m and method == "PUT":
+                    node = find(nodes, m.group(1))
+                    commit("edit", {"id": node["id"], "fields": clean(body, nodes, node["id"])})
+                    return self.send_json(200, STATE["nodes"])
+                if m and method == "DELETE":
+                    commit("delete", {"id": find(nodes, m.group(1))["id"]})
+                    return self.send_json(200, STATE["nodes"])
                 if method == "POST" and path == "api/merge":
-                    nodes = merge(nodes, body.get("keep"), body.get("remove"))
-                    save(nodes, {"op": "merge", "keep": body.get("keep"), "remove": body.get("remove")})
-                    return self.send_json(200, nodes)
-            raise ApiError(404, "Não encontrado.")
+                    first, second = body.get("first"), body.get("second")
+                    result = merge_result(nodes, first, second)
+                    commit("merge", {"keep": first, "remove": second, "result": result})
+                    return self.send_json(200, STATE["nodes"])
+            raise ApiError(404, "Not found.")
         except ApiError as e:
             self.send_json(e.status, {"error": e.message})
 
@@ -174,7 +237,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.handle_api("GET")
         name = STATIC.get(path or "")
         if not name:
-            return self.send_json(404, {"error": "Não encontrado."})
+            return self.send_json(404, {"error": "Not found."})
         with open(os.path.join(HERE, name), "rb") as f:
             data = f.read()
         self.send_response(200)
@@ -189,8 +252,22 @@ class Handler(BaseHTTPRequestHandler):
     def do_PUT(self):
         self.handle_api("PUT")
 
+    def do_DELETE(self):
+        self.handle_api("DELETE")
+
 
 if __name__ == "__main__":
+    state = replay()  # refuses to start if the log has been tampered with
+    if "--verify" in sys.argv:
+        try:
+            with open(SNAPSHOT, encoding="utf-8") as f:
+                same = json.load(f) == state["nodes"]
+        except FileNotFoundError:
+            same = not state["nodes"]
+        print(f"chain OK, {state['seq']} operations, head {state['hash'][:12]}, "
+              f"snapshot {'matches' if same else 'DIFFERS from'} replay")
+        sys.exit(0 if same else 1)
+    STATE.update(state)
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8002
-    print(f"Árvore da Amizade on http://127.0.0.1:{port}/arvoredaamizade/")
+    print(f"Friendship Tree on http://127.0.0.1:{port}/arvoredaamizade/ ({state['seq']} ops loaded)")
     ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()

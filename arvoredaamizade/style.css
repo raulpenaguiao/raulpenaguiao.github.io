@@ -28,7 +28,7 @@ button:disabled { opacity:.45; cursor:not-allowed; }
 .tree > ul > li { padding-top:0; }
 .tree > ul > li::before, .tree > ul > li::after { display:none; }
 
-.node { display:inline-block; min-width:9rem; max-width:14rem; padding:.6rem .8rem; background:#fff; border:2px solid var(--green); border-radius:10px; cursor:pointer; box-shadow:0 1px 3px rgba(0,0,0,.12); }
+.node { display:inline-block; min-width:9rem; max-width:14rem; padding:.6rem .8rem; background:#fff; border:2px solid var(--green); border-radius:10px; box-shadow:0 1px 3px rgba(0,0,0,.12); }
 .node:hover { box-shadow:0 2px 8px rgba(0,0,0,.25); }
 .node .name { font-weight:700; overflow-wrap:anywhere; }
 .node .owner { font-size:.85rem; color:#555; margin-top:.2rem; overflow-wrap:anywhere; }
@@ -48,3 +48,8 @@ dialog input:disabled, dialog select:disabled { background:#eee; color:#999; }
 dialog label.check { font-weight:400; display:flex; gap:.5rem; align-items:center; }
 .actions { display:flex; justify-content:flex-end; gap:.6rem; margin-top:1rem; }
 .err { color:#a11; }
+
+.node-actions { display:flex; gap:.4rem; justify-content:center; margin-top:.5rem; }
+button.small { padding:.15rem .5rem; font-size:.8rem; }
+button.small.danger { border-color:#b33; color:#b33; }
+body.merging .node { cursor:pointer; }

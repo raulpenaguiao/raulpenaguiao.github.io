@@ -28,7 +28,7 @@
       nodes = await api("GET", "api/nodes");
       showError("");
     } catch (e) {
-      showError("Não foi possível carregar a árvore: " + e.message);
+      showError("Could not load the tree: " + e.message);
     }
     render();
   }
@@ -39,13 +39,48 @@
     d.className = "node" + (n.nameUnknown ? " unknown" : "") + (selected.includes(n.id) ? " selected" : "");
     const name = document.createElement("div");
     name.className = "name";
-    name.textContent = n.nameUnknown ? "(nome desconhecido)" : n.name;
+    name.textContent = n.nameUnknown ? "(name unknown)" : n.name;
     const owner = document.createElement("div");
     owner.className = "owner";
     owner.textContent = n.owner;
     d.append(name, owner);
-    d.addEventListener("click", () => onNodeClick(n));
+    if (mergeMode) {
+      d.addEventListener("click", () => onNodeClick(n));
+    } else {
+      const bar = document.createElement("div");
+      bar.className = "node-actions";
+      bar.append(
+        actionBtn("✎ Edit", "Edit this node", () => openModal(n)),
+        actionBtn("🗑 Delete", "Delete this node", () => deleteNode(n), "danger")
+      );
+      d.appendChild(bar);
+    }
     return d;
+  }
+
+  function actionBtn(text, title, fn, cls) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "small " + (cls || "");
+    b.textContent = text;
+    b.title = title;
+    b.addEventListener("click", (e) => { e.stopPropagation(); fn(); });
+    return b;
+  }
+
+  async function deleteNode(n) {
+    const kids = nodes.filter((x) => x.parentId === n.id).length;
+    const parent = nodes.find((x) => x.id === n.parentId);
+    const where = parent ? "moved up to “" + label(parent) + "”" : "made roots";
+    const msg = "Delete “" + label(n) + "”?" + (kids ? "\n\nIts " + kids + " child node(s) will be " + where + "." : "");
+    if (!confirm(msg)) return;
+    try {
+      nodes = await api("DELETE", "api/nodes/" + n.id);
+      showError("");
+      render();
+    } catch (e) {
+      showError(e.message);
+    }
   }
 
   function branch(list, parentId) {
@@ -71,7 +106,7 @@
     else {
       const p = document.createElement("p");
       p.className = "empty";
-      p.textContent = "A árvore ainda está vazia. Adicione o primeiro nó!";
+      p.textContent = "The tree is empty. Add the first node!";
       tree.appendChild(p);
     }
     renderMergeBar();
@@ -94,12 +129,12 @@
   }
 
   function label(n) {
-    return (n.nameUnknown ? "(nome desconhecido)" : n.name) + " — " + n.owner;
+    return (n.nameUnknown ? "(name unknown)" : n.name) + " — " + n.owner;
   }
 
   function openModal(node) {
     editingId = node ? node.id : null;
-    $("modal-title").textContent = node ? "Editar nó" : "Novo nó";
+    $("modal-title").textContent = node ? "Edit node" : "New node";
     const banned = node ? descendantIds(node.id) : new Set();
     const sel = $("f-parent");
     sel.replaceChildren();
@@ -146,7 +181,6 @@
 
   // ---------- merge ----------
   function onNodeClick(n) {
-    if (!mergeMode) return openModal(n);
     const i = selected.indexOf(n.id);
     if (i >= 0) selected.splice(i, 1);
     else selected = [...selected, n.id].slice(-2);
@@ -155,6 +189,7 @@
 
   function setMergeMode(on) {
     mergeMode = on;
+    document.body.classList.toggle("merging", on);
     selected = [];
     render();
   }
@@ -164,19 +199,17 @@
     if (!mergeMode) return;
     const [a, b] = selected.map((id) => nodes.find((n) => n.id === id));
     $("btn-merge-ok").disabled = selected.length !== 2;
-    $("btn-swap").hidden = selected.length !== 2;
     $("merge-msg").textContent =
       selected.length < 2
-        ? `Selecione dois nós para juntar (${selected.length}/2)`
-        : `Juntar «${label(b)}» em «${label(a)}»? (o primeiro selecionado fica)`;
+        ? `Select two nodes to merge (${selected.length}/2)`
+        : `Merge “${label(a)}” and “${label(b)}” into one node owned by “${a.owner === b.owner ? a.owner : a.owner + " & " + b.owner}”? You can edit it afterwards.`;
   }
 
   $("btn-merge").addEventListener("click", () => setMergeMode(true));
   $("btn-merge-cancel").addEventListener("click", () => setMergeMode(false));
-  $("btn-swap").addEventListener("click", () => { selected.reverse(); render(); });
   $("btn-merge-ok").addEventListener("click", async () => {
     try {
-      nodes = await api("POST", "api/merge", { keep: selected[0], remove: selected[1] });
+      nodes = await api("POST", "api/merge", { first: selected[0], second: selected[1] });
       showError("");
       setMergeMode(false);
     } catch (e) {
