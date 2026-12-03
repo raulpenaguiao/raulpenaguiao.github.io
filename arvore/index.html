@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Friendship Tree</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>🌱 Friendship Tree</h1>
+    <p>The genealogy of a plant that has been passed from hand to hand.</p>
+    <div class="toolbar">
+      <button id="btn-add" class="primary">+ New node</button>
+      <button id="btn-merge">Merge two nodes</button>
+    </div>
+    <div id="error" role="alert" hidden></div>
+  </header>
+
+  <main id="tree-wrap"><div id="tree"></div></main>
+
+  <div id="merge-bar" hidden>
+    <span id="merge-msg"></span>
+    <button id="btn-merge-cancel">Cancel</button>
+    <button id="btn-merge-ok" class="primary" disabled>Confirm</button>
+  </div>
+
+  <dialog id="modal">
+    <form id="form" method="dialog">
+      <h2 id="modal-title"></h2>
+      <label>Plant name
+        <input id="f-name" maxlength="80" autocomplete="off">
+      </label>
+      <label class="check"><input type="checkbox" id="f-unknown"> Plant name unknown</label>
+      <label>Plant owner
+        <input id="f-owner" maxlength="80" required autocomplete="off">
+      </label>
+      <label>Parent plant (where it came from)
+        <select id="f-parent"></select>
+      </label>
+      <label class="check"><input type="checkbox" id="f-noparent"> No known parent</label>
+      <p id="form-error" class="err" hidden></p>
+      <div class="actions">
+        <button type="button" id="btn-cancel">Cancel</button>
+        <button type="submit" class="primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+  <script src="app.js"></script>
+</body>
+</html>
