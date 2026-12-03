@@ -37,9 +37,11 @@ def create_inner_html_math_talk(talk):
     for venue in talk["venues"]:
         venue_content = f"at {venue['name']}, {venue['location']} - {venue['date']}"
         if "slides-url" in venue:
-            venue_content += f", see {wrap_element('a', \"class='btn btn-primary' href='{}' target='_blank'\".format(venue['slides-url']), 'slides')}"
+            link = wrap_element("a", "class='btn btn-primary' href='{}' target='_blank'".format(venue["slides-url"]), "slides")
+            venue_content += ", see " + link
         if "poster-url" in venue:
-            venue_content += f", see {wrap_element('a', \"class='btn btn-primary' href='{}' target='_blank'\".format(venue['poster-url']), 'poster')}"
+            link = wrap_element("a", "class='btn btn-primary' href='{}' target='_blank'".format(venue["poster-url"]), "poster")
+            venue_content += ", see " + link
         talk_content += wrap_element("li", "class='talk-venue'", venue_content)
     return content + wrap_element("ul", "class='talk-venues'", talk_content)
 
