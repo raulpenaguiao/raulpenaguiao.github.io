@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Árvore da Amizade</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>🌱 Árvore da Amizade</h1>
+    <p>A genealogia de uma planta que foi passando de mão em mão.</p>
+    <div class="toolbar">
+      <button id="btn-add" class="primary">+ Novo nó</button>
+      <button id="btn-merge">Juntar dois nós</button>
+    </div>
+    <div id="error" role="alert" hidden></div>
+  </header>
+
+  <main id="tree-wrap"><div id="tree"></div></main>
+
+  <div id="merge-bar" hidden>
+    <span id="merge-msg"></span>
+    <button id="btn-swap" hidden>⇄ Trocar</button>
+    <button id="btn-merge-cancel">Cancelar</button>
+    <button id="btn-merge-ok" class="primary" disabled>Confirmar</button>
+  </div>
+
+  <dialog id="modal">
+    <form id="form" method="dialog">
+      <h2 id="modal-title"></h2>
+      <label>Nome da planta
+        <input id="f-name" maxlength="80" autocomplete="off">
+      </label>
+      <label class="check"><input type="checkbox" id="f-unknown"> Nome da planta desconhecido</label>
+      <label>Dono da planta
+        <input id="f-owner" maxlength="80" required autocomplete="off">
+      </label>
+      <label>Planta-mãe (de onde veio)
+        <select id="f-parent"></select>
+      </label>
+      <label class="check"><input type="checkbox" id="f-noparent"> Pai desconhecido / sem pai</label>
+      <p id="form-error" class="err" hidden></p>
+      <div class="actions">
+        <button type="button" id="btn-cancel">Cancelar</button>
+        <button type="submit" class="primary">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+  <script src="app.js"></script>
+</body>
+</html>
