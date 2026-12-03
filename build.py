@@ -1,10 +1,7 @@
 from flask import Flask, render_template, jsonify, request
 import json
 
-from arvore.routes import bp as arvore_bp
-
 app = Flask(__name__)
-app.register_blueprint(arvore_bp)  # Friendship Tree at /arvoredaamizade (see arvore/README.md)
 
 # Helper function to wrap HTML elements
 def wrap_element(element, attributes, content):
