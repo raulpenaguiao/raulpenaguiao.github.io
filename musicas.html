@@ -50,7 +50,8 @@
   .seek { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
   .seek input { flex: 1; accent-color: var(--accent); min-height: 28px; margin: 0; }
 
-  .controls { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
+  .controls { display: flex; gap: 6px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
+  #vol { width: 72px; accent-color: var(--accent); margin: 0; min-height: 28px; }
   button {
     font: inherit; color: var(--ink); background: var(--card);
     border: 1px solid var(--line); border-radius: 999px;
@@ -80,6 +81,7 @@
     border: 1px solid var(--line); border-radius: 8px; padding: 8px;
   }
   .edit input { max-width: 10em; }
+  .edit #findIn { max-width: none; flex: 1; min-width: 8em; }
   .edit textarea { min-height: 30vh; font-size: 0.95rem; }
   .row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; align-items: center; }
   .row .msg { color: var(--muted); font-size: 0.85rem; }
@@ -116,6 +118,8 @@
       <button id="prev" aria-label="Anterior">⏮</button>
       <button id="play" class="main" aria-label="Tocar">▶</button>
       <button id="next" aria-label="Seguinte">⏭</button>
+      <button id="mute" aria-label="Silenciar" aria-pressed="false">🔊</button>
+      <input type="range" id="vol" min="0" max="100" value="100" aria-label="Volume" />
       <span class="spacer"></span>
       <button id="shuffle" aria-pressed="false">Aleatório</button>
       <button id="repeat">Repetir: não</button>
@@ -133,6 +137,11 @@
       <input id="keyIn" placeholder="ex.: Ré, Lá m" autocomplete="off" />
       <label for="lrcIn">Letra — uma linha por verso</label>
       <textarea id="lrcIn" spellcheck="false"></textarea>
+      <div class="row">
+        <input id="findIn" aria-label="Procurar em canticos.pt" autocomplete="off" />
+        <button id="find" class="small">Procurar em canticos.pt</button>
+      </div>
+      <div class="row" id="found"></div>
       <div class="row">
         <button id="save" class="main">Guardar</button>
         <button id="syncBtn">Guardar e sincronizar</button>
@@ -312,6 +321,21 @@
     e.currentTarget.classList.toggle("on", repeat !== "off");
   });
 
+  let volume = 100, muted = false;
+  try { const v = JSON.parse(localStorage.getItem("musicas:vol")); if (v) { volume = v.volume; muted = v.muted; } } catch (e) {}
+  function applyVolume() {
+    $("vol").value = muted ? 0 : volume;
+    $("mute").textContent = muted || volume === 0 ? "🔇" : "🔊";
+    $("mute").setAttribute("aria-pressed", muted);
+    $("mute").classList.toggle("on", muted);
+    try { localStorage.setItem("musicas:vol", JSON.stringify({ volume, muted })); } catch (e) {}
+    if (!ready) return;
+    player.setVolume(volume);
+    if (muted) player.mute(); else player.unMute();
+  }
+  $("mute").addEventListener("click", () => { muted = !muted; if (!muted && volume === 0) volume = 50; applyVolume(); });
+  $("vol").addEventListener("input", () => { volume = +$("vol").value; muted = volume === 0; applyVolume(); });
+
   seekEl.addEventListener("input", () => {
     seeking = true;
     if (ready) $("cur").textContent = fmt(seekEl.value / 1000 * (player.getDuration() || 0));
@@ -339,6 +363,7 @@
   $("editBtn").addEventListener("click", () => {
     const d = load(SONGS[cur()].id);
     $("keyIn").value = d.key || ""; $("lrcIn").value = d.lrc || ""; $("msg").textContent = "";
+    $("findIn").value = SONGS[cur()].title; $("found").innerHTML = "";
     show("edit");
   });
   function saveEdit() {
@@ -353,6 +378,35 @@
     const text = JSON.stringify(out, null, 2);
     try { await navigator.clipboard.writeText(text); $("msg").textContent = "Copiado."; }
     catch (e) { $("lrcIn").value = text; $("msg").textContent = "Copie o texto acima."; }
+  });
+
+  // Optional helper: look a song up on canticos.pt (public WordPress API) and copy its text into the box.
+  const CANTICOS = "https://www.canticos.pt/wp-json/wp/v2/posts";
+  const plain = (html) => new DOMParser().parseFromString(html, "text/html").body;
+  $("find").addEventListener("click", async () => {
+    const box = $("found"); box.innerHTML = ""; $("msg").textContent = "A procurar…";
+    try {
+      const r = await fetch(CANTICOS + "?per_page=20&_fields=id,slug,title&search=" + encodeURIComponent($("findIn").value));
+      const posts = await r.json();
+      $("msg").textContent = posts.length ? "Escolha a versão:" : "Nada encontrado.";
+      posts.forEach((p) => {
+        const b = document.createElement("button");
+        b.className = "small";
+        b.textContent = plain(p.title.rendered).textContent + " (" + p.slug.split("-").pop() + ")";
+        b.addEventListener("click", async () => {
+          try {
+            const post = await (await fetch(CANTICOS + "/" + p.id + "?_fields=content")).json();
+            const body = plain(post.content.rendered);
+            body.querySelectorAll("br").forEach((br) => br.replaceWith("\n"));
+            $("lrcIn").value = [...body.querySelectorAll("p")]
+              .map((el) => el.textContent.split(/\n| \/ /).map((l) => l.trim()).filter(Boolean).join("\n"))
+              .filter(Boolean).join("\n\n");
+            $("msg").textContent = "Letra copiada de canticos.pt — confirme com o que ouve.";
+          } catch (e) { $("msg").textContent = "Não foi possível carregar."; }
+        });
+        box.appendChild(b);
+      });
+    } catch (e) { $("msg").textContent = "Não foi possível ligar a canticos.pt."; }
   });
 
   $("syncBtn").addEventListener("click", () => {
@@ -400,7 +454,7 @@
       videoId: SONGS[0].id,
       playerVars: { rel: 0, playsinline: 1, controls: 1 },
       events: {
-        onReady: () => { ready = true; render(); },
+        onReady: () => { ready = true; applyVolume(); render(); },
         onStateChange: (e) => {
           if (e.data === YT.PlayerState.PLAYING) {
             playing = true; failures = 0;
@@ -419,7 +473,7 @@
     });
   };
 
-  render(); renderLyrics();
+  render(); renderLyrics(); applyVolume();
   const tag = document.createElement("script");
   tag.src = "https://www.youtube.com/iframe_api";
   tag.onerror = () => { $("now").textContent = "Não foi possível ligar ao YouTube."; };
