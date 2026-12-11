@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Lista de músicas</title>
+<link rel="icon" type="image/x-icon" href="assets/img/favicon.ico" />
+<style>
+  :root {
+    --bg: #f6f3ee; --card: #fffdf9; --ink: #2a2622; --muted: #7b736a;
+    --line: #e4ddd2; --accent: #8a4b2a; --accent-soft: #f1e3d8;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1b1917; --card: #24211e; --ink: #ece6dd; --muted: #a0968a;
+      --line: #38332e; --accent: #e0a37c; --accent-soft: #3a2c22;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: Georgia, "Iowan Old Style", "Times New Roman", serif;
+    line-height: 1.4;
+  }
+  main { max-width: 640px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 1.6rem; font-weight: normal; margin: 0 0 4px; }
+  .sub { color: var(--muted); font-size: 0.95rem; margin: 0 0 20px; }
+
+  .player {
+    position: sticky; top: 0; z-index: 2; background: var(--bg);
+    padding: 8px 0 12px; border-bottom: 1px solid var(--line);
+  }
+  .frame {
+    aspect-ratio: 16 / 9; max-height: 38vh; margin: 0 auto;
+    background: #000; border-radius: 8px; overflow: hidden;
+  }
+  .frame > * { width: 100%; height: 100%; display: block; border: 0; }
+  .now { margin: 10px 0 8px; font-size: 1.05rem; min-height: 1.5em; text-wrap: balance; }
+  .now small { color: var(--muted); font-size: 0.85rem; }
+
+  .controls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  button {
+    font: inherit; color: var(--ink); background: var(--card);
+    border: 1px solid var(--line); border-radius: 999px;
+    padding: 8px 12px; cursor: pointer; min-height: 44px;
+  }
+  button:hover { border-color: var(--accent); }
+  button:focus-visible, li button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button.main { background: var(--accent); color: var(--bg); border-color: var(--accent); min-width: 96px; }
+  button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
+  .spacer { flex: 1; }
+
+  ol { list-style: none; margin: 12px 0 0; padding: 0; }
+  li { border-bottom: 1px solid var(--line); }
+  li button {
+    display: flex; gap: 12px; align-items: baseline; width: 100%;
+    text-align: left; background: none; border: 0; border-radius: 6px;
+    padding: 12px 8px; min-height: 48px;
+  }
+  li button:hover { background: var(--accent-soft); }
+  .num { color: var(--muted); font-variant-numeric: tabular-nums; width: 1.6em; flex: none; text-align: right; }
+  .title { flex: 1; }
+  li.current .title { color: var(--accent); font-weight: bold; }
+  li.current .num { color: var(--accent); }
+  li.failed .title { color: var(--muted); text-decoration: line-through; }
+  .note { color: var(--muted); font-size: 0.85rem; margin-top: 20px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Lista de músicas</h1>
+  <p class="sub">Toca tudo de seguida, sem sair desta página.</p>
+
+  <section class="player" aria-label="Leitor">
+    <div class="frame"><div id="yt"></div></div>
+    <p class="now" id="now" aria-live="polite">A carregar…</p>
+    <div class="controls">
+      <button id="prev" aria-label="Anterior">⏮</button>
+      <button id="play" class="main">▶ Tocar</button>
+      <button id="next" aria-label="Seguinte">⏭</button>
+      <span class="spacer"></span>
+      <button id="shuffle" aria-pressed="false">Aleatório</button>
+      <button id="repeat" aria-pressed="true">Repetir</button>
+    </div>
+  </section>
+
+  <ol id="list"></ol>
+  <p class="note">O som vem do YouTube, mas é tocado aqui. Se alguma música não puder ser incorporada, é saltada automaticamente.</p>
+</main>
+
+<script>
+  // Para acrescentar músicas, basta juntar uma linha: título + id do vídeo.
+  const SONGS = [
+    { title: "Luz terna e suave",                          id: "Ilt5ynzqasQ" },
+    { title: "Aleluia (J. Roux, harm. A. Cartageno)",      id: "OJQvaeJGNYI" },
+    { title: "Entrega",                                    id: "AxiRaYoxERE" },
+    { title: "Oração a Santo Inácio",                      id: "xpuB46CQ2ls" },
+    { title: "Naquela noite",                              id: "AUq8i2T4X7s" },
+    { title: "Francesa",                                   id: "kT-JpiQG8Z0" },
+    { title: "Sopro leve",                                 id: "eeWsrVfUQa4" },
+    { title: "Consagração a Nossa Senhora",                id: "WUEsEDZnGH8" },
+    { title: "Porque toda a vida vem de Ti",               id: "8maklBbb-k8" },
+    { title: "Deus é amor",                                id: "xcBKr8LQwEY" },
+  ];
+
+  const $ = (id) => document.getElementById(id);
+  const listEl = $("list"), nowEl = $("now"), playBtn = $("play");
+  let player = null, ready = false, current = 0, playing = false;
+  let shuffle = false, repeat = true, failures = 0;
+
+  SONGS.forEach((s, i) => {
+    const li = document.createElement("li");
+    const b = document.createElement("button");
+    b.innerHTML = '<span class="num"></span><span class="title"></span>';
+    b.children[0].textContent = i + 1;
+    b.children[1].textContent = s.title;
+    b.addEventListener("click", () => play(i));
+    li.appendChild(b);
+    listEl.appendChild(li);
+  });
+
+  function render() {
+    [...listEl.children].forEach((li, i) => {
+      li.classList.toggle("current", i === current);
+      li.firstChild.setAttribute("aria-current", i === current ? "true" : "false");
+    });
+    nowEl.innerHTML = "";
+    nowEl.append(SONGS[current].title + " ");
+    const sm = document.createElement("small");
+    sm.textContent = (current + 1) + " / " + SONGS.length;
+    nowEl.append(sm);
+    playBtn.textContent = playing ? "⏸ Pausa" : "▶ Tocar";
+  }
+
+  function play(i) {
+    current = (i + SONGS.length) % SONGS.length;
+    render();
+    if (ready) player.loadVideoById(SONGS[current].id);
+  }
+
+  function nextIndex() {
+    if (shuffle && SONGS.length > 1) {
+      let j;
+      do { j = Math.floor(Math.random() * SONGS.length); } while (j === current);
+      return j;
+    }
+    return current + 1;
+  }
+
+  function advance(auto) {
+    const n = nextIndex();
+    if (auto && !repeat && !shuffle && n >= SONGS.length) { playing = false; render(); return; }
+    play(n);
+  }
+
+  $("next").addEventListener("click", () => advance(false));
+  $("prev").addEventListener("click", () => play(current - 1));
+  playBtn.addEventListener("click", () => {
+    if (!ready) return;
+    if (playing) player.pauseVideo(); else player.playVideo();
+  });
+  $("shuffle").addEventListener("click", (e) => {
+    shuffle = !shuffle; e.currentTarget.setAttribute("aria-pressed", shuffle);
+  });
+  $("repeat").addEventListener("click", (e) => {
+    repeat = !repeat; e.currentTarget.setAttribute("aria-pressed", repeat);
+  });
+
+  window.onYouTubeIframeAPIReady = function () {
+    player = new YT.Player("yt", {
+      host: "https://www.youtube-nocookie.com",
+      videoId: SONGS[0].id,
+      playerVars: { rel: 0, playsinline: 1, modestbranding: 1 },
+      events: {
+        onReady: () => { ready = true; render(); },
+        onStateChange: (e) => {
+          if (e.data === YT.PlayerState.PLAYING) { playing = true; failures = 0; }
+          else if (e.data === YT.PlayerState.PAUSED) playing = false;
+          else if (e.data === YT.PlayerState.ENDED) { playing = false; advance(true); return; }
+          render();
+        },
+        onError: () => {
+          // Vídeo indisponível ou sem permissão para incorporar: marca e salta.
+          listEl.children[current].classList.add("failed");
+          if (++failures < SONGS.length) advance(true);
+        },
+      },
+    });
+  };
+
+  render();
+  nowEl.textContent = "A carregar…";
+  const tag = document.createElement("script");
+  tag.src = "https://www.youtube.com/iframe_api";
+  tag.onerror = () => { nowEl.textContent = "Não foi possível ligar ao YouTube."; };
+  document.head.appendChild(tag);
+</script>
+</body>
+</html>
