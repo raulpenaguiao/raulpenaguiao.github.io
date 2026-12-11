@@ -41,16 +41,12 @@
   }
   .now { display: flex; align-items: baseline; gap: 10px; margin: 0 0 8px; font-size: 1.15rem; }
   .now .t { flex: 1; text-wrap: balance; }
-  .key {
-    font-size: 0.85rem; color: var(--accent); border: 1px solid var(--accent);
-    border-radius: 999px; padding: 1px 10px; white-space: nowrap;
-  }
-  .key:empty { display: none; }
 
   .seek { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
   .seek input { flex: 1; accent-color: var(--accent); min-height: 28px; margin: 0; }
 
-  .controls { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
+  .controls { display: flex; gap: 6px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
+  #vol { width: 72px; accent-color: var(--accent); margin: 0; min-height: 28px; }
   button {
     font: inherit; color: var(--ink); background: var(--card);
     border: 1px solid var(--line); border-radius: 999px;
@@ -72,14 +68,16 @@
   #lines p.cur { color: var(--ink); font-weight: bold; font-size: 1.1rem; background: var(--accent-soft); }
   #lines p.done { color: var(--ink); }
   #lines p[data-t] { cursor: pointer; }
+  #lines p.ch { display: flex; flex-wrap: wrap; align-items: flex-end; }
+  .seg { display: inline-flex; flex-direction: column; white-space: pre; }
+  .seg .c { color: var(--accent); font-size: 0.8rem; font-weight: bold; font-family: system-ui, sans-serif; padding-right: 0.5em; line-height: 1.2; }
   .empty { color: var(--muted); font-size: 0.9rem; margin: 0; padding: 0 8px; }
 
   .edit label { display: block; font-size: 0.85rem; color: var(--muted); margin: 8px 0 2px; }
-  .edit input, .edit textarea {
+  .edit textarea {
     font: inherit; color: var(--ink); background: var(--card); width: 100%;
     border: 1px solid var(--line); border-radius: 8px; padding: 8px;
   }
-  .edit input { max-width: 10em; }
   .edit textarea { min-height: 30vh; font-size: 0.95rem; }
   .row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; align-items: center; }
   .row .msg { color: var(--muted); font-size: 0.85rem; }
@@ -96,7 +94,6 @@
   li button:hover { background: var(--accent-soft); }
   .num { color: var(--muted); font-variant-numeric: tabular-nums; width: 1.6em; flex: none; text-align: right; }
   .title { flex: 1; }
-  .k { color: var(--muted); font-size: 0.85rem; }
   li.current .title, li.current .num { color: var(--accent); font-weight: bold; }
   li.failed .title { color: var(--muted); text-decoration: line-through; }
 </style>
@@ -106,7 +103,7 @@
   <section class="bar" aria-label="Leitor">
     <div class="frame" id="frame"><div id="yt"></div></div>
     <p class="hint">Toque no vídeo para começar.</p>
-    <p class="now"><span class="t" id="now">…</span><span class="key" id="key"></span></p>
+    <p class="now"><span class="t" id="now">…</span></p>
     <div class="seek">
       <span id="cur">0:00</span>
       <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Posição" />
@@ -116,6 +113,8 @@
       <button id="prev" aria-label="Anterior">⏮</button>
       <button id="play" class="main" aria-label="Tocar">▶</button>
       <button id="next" aria-label="Seguinte">⏭</button>
+      <button id="mute" aria-label="Silenciar" aria-pressed="false">🔊</button>
+      <input type="range" id="vol" min="0" max="100" value="100" aria-label="Volume" />
       <span class="spacer"></span>
       <button id="shuffle" aria-pressed="false">Aleatório</button>
       <button id="repeat">Repetir: não</button>
@@ -125,13 +124,11 @@
   <section class="lyrics" aria-label="Letra">
     <div id="view">
       <div id="lines"></div>
-      <div class="lyrics-head"><button class="small" id="editBtn">Editar letra e tom</button></div>
+      <div class="lyrics-head"><button class="small" id="editBtn">Editar letra</button></div>
     </div>
 
     <div id="edit" class="edit" hidden>
-      <label for="keyIn">Tom</label>
-      <input id="keyIn" placeholder="ex.: Ré, Lá m" autocomplete="off" />
-      <label for="lrcIn">Letra — uma linha por verso</label>
+      <label for="lrcIn">Letra — uma linha por verso; acordes entre parênteses retos, ex.: [Ré]Luz terna, [Lá]suave</label>
       <textarea id="lrcIn" spellcheck="false"></textarea>
       <div class="row">
         <button id="save" class="main">Guardar</button>
@@ -170,7 +167,7 @@
     { title: "Deus é amor",                           id: "xcBKr8LQwEY" },
   ];
 
-  // Letras e tons que vêm com a página, por id do vídeo: { key: "Ré", lrc: "[00:12.30] verso\n..." }.
+  // Letras e tons que vêm com a página, por id do vídeo: { lrc: "[00:12.30] [Ré]verso\n..." }.
   // Cole aqui o resultado de "Exportar tudo" para que fiquem disponíveis em todos os dispositivos.
   const DATA = {};
 
@@ -188,7 +185,7 @@
   /* ---------- stored lyrics / key ---------- */
   function load(id) {
     try { const v = JSON.parse(localStorage.getItem("musicas:" + id)); if (v) return v; } catch (e) {}
-    return DATA[id] || { key: "", lrc: "" };
+    return DATA[id] || { lrc: "" };
   }
   function store(id, v) { try { localStorage.setItem("musicas:" + id, JSON.stringify(v)); } catch (e) {} }
 
@@ -211,7 +208,7 @@
   SONGS.forEach((s, i) => {
     const li = document.createElement("li");
     const b = document.createElement("button");
-    b.innerHTML = '<span class="num"></span><span class="title"></span><span class="k"></span>';
+    b.innerHTML = '<span class="num"></span><span class="title"></span>';
     b.children[0].textContent = i + 1;
     b.children[1].textContent = s.title;
     b.addEventListener("click", () => play(order.indexOf(i)));
@@ -220,14 +217,12 @@
   });
 
   function render() {
-    const s = SONGS[cur()], d = load(s.id);
+    const s = SONGS[cur()];
     [...listEl.children].forEach((li, i) => {
       li.classList.toggle("current", i === cur());
       li.firstChild.setAttribute("aria-current", i === cur());
-      li.firstChild.children[2].textContent = load(SONGS[i].id).key || "";
     });
     $("now").textContent = s.title;
-    $("key").textContent = d.key ? "Tom: " + d.key : "";
     $("play").textContent = playing ? "⏸" : "▶";
     $("play").setAttribute("aria-label", playing ? "Pausa" : "Tocar");
   }
@@ -246,7 +241,7 @@
     } else lines.forEach((l) => {
       const p = document.createElement("p");
       if (!l.text) p.className = "gap";
-      p.textContent = l.text;
+      chordLine(p, l.text);
       if (l.t != null && !syncing) {
         p.dataset.t = l.t;
         p.addEventListener("click", () => { if (ready) { player.seekTo(l.t, true); player.playVideo(); } });
@@ -254,6 +249,20 @@
       linesEl.appendChild(p);
     });
     linesEl.scrollTop = 0;
+  }
+
+  // "[Ré]Luz terna, [Lá]suave" -> each chord sits above the syllable where it changes.
+  function chordLine(p, text) {
+    const parts = text.split(/\[([^\]]+)\]/);
+    if (parts.length === 1) { p.textContent = text; return; }
+    p.classList.add("ch");
+    if (parts[0]) parts.unshift(""); else parts.shift();
+    for (let i = 0; i < parts.length; i += 2) {
+      const seg = document.createElement("span"), c = document.createElement("span"), t = document.createElement("span");
+      seg.className = "seg"; c.className = "c";
+      c.textContent = parts[i] || "\u00a0"; t.textContent = parts[i + 1] || "\u00a0";
+      seg.append(c, t); p.appendChild(seg);
+    }
   }
 
   function highlight(i) {
@@ -312,6 +321,21 @@
     e.currentTarget.classList.toggle("on", repeat !== "off");
   });
 
+  let volume = 100, muted = false;
+  try { const v = JSON.parse(localStorage.getItem("musicas:vol")); if (v) { volume = v.volume; muted = v.muted; } } catch (e) {}
+  function applyVolume() {
+    $("vol").value = muted ? 0 : volume;
+    $("mute").textContent = muted || volume === 0 ? "🔇" : "🔊";
+    $("mute").setAttribute("aria-pressed", muted);
+    $("mute").classList.toggle("on", muted);
+    try { localStorage.setItem("musicas:vol", JSON.stringify({ volume, muted })); } catch (e) {}
+    if (!ready) return;
+    player.setVolume(volume);
+    if (muted) player.mute(); else player.unMute();
+  }
+  $("mute").addEventListener("click", () => { muted = !muted; if (!muted && volume === 0) volume = 50; applyVolume(); });
+  $("vol").addEventListener("input", () => { volume = +$("vol").value; muted = volume === 0; applyVolume(); });
+
   seekEl.addEventListener("input", () => {
     seeking = true;
     if (ready) $("cur").textContent = fmt(seekEl.value / 1000 * (player.getDuration() || 0));
@@ -338,18 +362,18 @@
 
   $("editBtn").addEventListener("click", () => {
     const d = load(SONGS[cur()].id);
-    $("keyIn").value = d.key || ""; $("lrcIn").value = d.lrc || ""; $("msg").textContent = "";
+    $("lrcIn").value = d.lrc || ""; $("msg").textContent = "";
     show("edit");
   });
   function saveEdit() {
-    store(SONGS[cur()].id, { key: $("keyIn").value.trim(), lrc: $("lrcIn").value });
+    store(SONGS[cur()].id, { lrc: $("lrcIn").value });
     render(); renderLyrics();
   }
   $("save").addEventListener("click", () => { saveEdit(); show("view"); });
   $("cancel").addEventListener("click", () => show("view"));
   $("export").addEventListener("click", async () => {
     const out = {};
-    SONGS.forEach((s) => { const d = load(s.id); if (d.key || d.lrc) out[s.id] = d; });
+    SONGS.forEach((s) => { const d = load(s.id); if (d.lrc) out[s.id] = { lrc: d.lrc }; });
     const text = JSON.stringify(out, null, 2);
     try { await navigator.clipboard.writeText(text); $("msg").textContent = "Copiado."; }
     catch (e) { $("lrcIn").value = text; $("msg").textContent = "Copie o texto acima."; }
@@ -376,7 +400,7 @@
   function stopSync(save) {
     if (!syncing) return;
     syncing = false;
-    if (save) { const id = SONGS[cur()].id; store(id, { key: load(id).key, lrc: serialize(lines) }); }
+    if (save) { const id = SONGS[cur()].id; store(id, { lrc: serialize(lines) }); }
     show("view"); renderLyrics();
   }
   $("tap").addEventListener("click", tap);
@@ -400,7 +424,7 @@
       videoId: SONGS[0].id,
       playerVars: { rel: 0, playsinline: 1, controls: 1 },
       events: {
-        onReady: () => { ready = true; render(); },
+        onReady: () => { ready = true; applyVolume(); render(); },
         onStateChange: (e) => {
           if (e.data === YT.PlayerState.PLAYING) {
             playing = true; failures = 0;
@@ -419,7 +443,7 @@
     });
   };
 
-  render(); renderLyrics();
+  render(); renderLyrics(); applyVolume();
   const tag = document.createElement("script");
   tag.src = "https://www.youtube.com/iframe_api";
   tag.onerror = () => { $("now").textContent = "Não foi possível ligar ao YouTube."; };
