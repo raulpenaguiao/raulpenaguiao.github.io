@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="robots" content="noindex" />
-<title>Lista de músicas</title>
+<title>Músicas</title>
 <link rel="icon" type="image/x-icon" href="assets/img/favicon.ico" />
 <style>
   :root {
@@ -23,35 +23,70 @@
     font-family: Georgia, "Iowan Old Style", "Times New Roman", serif;
     line-height: 1.4;
   }
-  main { max-width: 640px; margin: 0 auto; padding: 24px 16px 48px; }
-  h1 { font-size: 1.6rem; font-weight: normal; margin: 0 0 4px; }
-  .sub { color: var(--muted); font-size: 0.95rem; margin: 0 0 20px; }
+  main { max-width: 640px; margin: 0 auto; padding: 0 16px 48px; }
 
-  .player {
-    position: sticky; top: 0; z-index: 2; background: var(--bg);
-    padding: 8px 0 12px; border-bottom: 1px solid var(--line);
-  }
-  .frame {
-    aspect-ratio: 16 / 9; max-height: 38vh; margin: 0 auto;
-    background: #000; border-radius: 8px; overflow: hidden;
+  /* The YouTube player stays in the page but out of sight. */
+  .frame { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
+  .frame.reveal {
+    position: static; width: 100%; height: auto; aspect-ratio: 16 / 9; max-height: 30vh;
+    opacity: 1; pointer-events: auto; margin-bottom: 8px; border-radius: 8px;
   }
   .frame > * { width: 100%; height: 100%; display: block; border: 0; }
-  .now { margin: 10px 0 8px; font-size: 1.05rem; min-height: 1.5em; text-wrap: balance; }
-  .now small { color: var(--muted); font-size: 0.85rem; }
+  .hint { display: none; color: var(--muted); font-size: 0.85rem; margin: 0 0 6px; }
+  .frame.reveal + .hint { display: block; }
 
-  .controls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .bar {
+    position: sticky; top: 0; z-index: 2; background: var(--bg);
+    padding: 14px 0 10px; border-bottom: 1px solid var(--line);
+  }
+  .now { display: flex; align-items: baseline; gap: 10px; margin: 0 0 8px; font-size: 1.15rem; }
+  .now .t { flex: 1; text-wrap: balance; }
+  .key {
+    font-size: 0.85rem; color: var(--accent); border: 1px solid var(--accent);
+    border-radius: 999px; padding: 1px 10px; white-space: nowrap;
+  }
+  .key:empty { display: none; }
+
+  .seek { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .seek input { flex: 1; accent-color: var(--accent); min-height: 28px; margin: 0; }
+
+  .controls { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
   button {
     font: inherit; color: var(--ink); background: var(--card);
     border: 1px solid var(--line); border-radius: 999px;
     padding: 8px 12px; cursor: pointer; min-height: 44px;
   }
   button:hover { border-color: var(--accent); }
-  button:focus-visible, li button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  button.main { background: var(--accent); color: var(--bg); border-color: var(--accent); min-width: 96px; }
-  button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
+  button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button.main { background: var(--accent); color: var(--bg); border-color: var(--accent); min-width: 56px; }
+  button.on { background: var(--accent-soft); border-color: var(--accent); }
+  button.small { min-height: 32px; padding: 4px 10px; font-size: 0.85rem; }
   .spacer { flex: 1; }
 
-  ol { list-style: none; margin: 12px 0 0; padding: 0; }
+  .lyrics { border-bottom: 1px solid var(--line); padding: 8px 0; }
+  .lyrics-head { display: flex; justify-content: flex-end; gap: 6px; }
+  #lines { max-height: 42vh; overflow-y: auto; padding: 4px 0; scroll-behavior: smooth; }
+  #lines p { margin: 0; padding: 3px 8px; border-radius: 6px; color: var(--muted); transition: color .2s; }
+  #lines p.gap { height: 0.9em; padding: 0; }
+  #lines.plain p { color: var(--ink); }
+  #lines p.cur { color: var(--ink); font-weight: bold; font-size: 1.1rem; background: var(--accent-soft); }
+  #lines p.done { color: var(--ink); }
+  #lines p[data-t] { cursor: pointer; }
+  .empty { color: var(--muted); font-size: 0.9rem; margin: 0; padding: 0 8px; }
+
+  .edit label { display: block; font-size: 0.85rem; color: var(--muted); margin: 8px 0 2px; }
+  .edit input, .edit textarea {
+    font: inherit; color: var(--ink); background: var(--card); width: 100%;
+    border: 1px solid var(--line); border-radius: 8px; padding: 8px;
+  }
+  .edit input { max-width: 10em; }
+  .edit textarea { min-height: 30vh; font-size: 0.95rem; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; align-items: center; }
+  .row .msg { color: var(--muted); font-size: 0.85rem; }
+  #tap { width: 100%; min-height: 64px; font-size: 1.1rem; margin-top: 8px; border-radius: 12px; }
+  [hidden] { display: none !important; }
+
+  ol { list-style: none; margin: 8px 0 0; padding: 0; }
   li { border-bottom: 1px solid var(--line); }
   li button {
     display: flex; gap: 12px; align-items: baseline; width: 100%;
@@ -61,139 +96,333 @@
   li button:hover { background: var(--accent-soft); }
   .num { color: var(--muted); font-variant-numeric: tabular-nums; width: 1.6em; flex: none; text-align: right; }
   .title { flex: 1; }
-  li.current .title { color: var(--accent); font-weight: bold; }
-  li.current .num { color: var(--accent); }
+  .k { color: var(--muted); font-size: 0.85rem; }
+  li.current .title, li.current .num { color: var(--accent); font-weight: bold; }
   li.failed .title { color: var(--muted); text-decoration: line-through; }
-  .note { color: var(--muted); font-size: 0.85rem; margin-top: 20px; }
 </style>
 </head>
 <body>
 <main>
-  <h1>Lista de músicas</h1>
-  <p class="sub">Toca tudo de seguida, sem sair desta página.</p>
-
-  <section class="player" aria-label="Leitor">
-    <div class="frame"><div id="yt"></div></div>
-    <p class="now" id="now" aria-live="polite">A carregar…</p>
+  <section class="bar" aria-label="Leitor">
+    <div class="frame" id="frame"><div id="yt"></div></div>
+    <p class="hint">Toque no vídeo para começar.</p>
+    <p class="now"><span class="t" id="now">…</span><span class="key" id="key"></span></p>
+    <div class="seek">
+      <span id="cur">0:00</span>
+      <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Posição" />
+      <span id="dur">0:00</span>
+    </div>
     <div class="controls">
       <button id="prev" aria-label="Anterior">⏮</button>
-      <button id="play" class="main">▶ Tocar</button>
+      <button id="play" class="main" aria-label="Tocar">▶</button>
       <button id="next" aria-label="Seguinte">⏭</button>
       <span class="spacer"></span>
       <button id="shuffle" aria-pressed="false">Aleatório</button>
-      <button id="repeat" aria-pressed="true">Repetir</button>
+      <button id="repeat">Repetir: não</button>
+    </div>
+  </section>
+
+  <section class="lyrics" aria-label="Letra">
+    <div id="view">
+      <div id="lines"></div>
+      <div class="lyrics-head"><button class="small" id="editBtn">Editar letra e tom</button></div>
+    </div>
+
+    <div id="edit" class="edit" hidden>
+      <label for="keyIn">Tom</label>
+      <input id="keyIn" placeholder="ex.: Ré, Lá m" autocomplete="off" />
+      <label for="lrcIn">Letra — uma linha por verso</label>
+      <textarea id="lrcIn" spellcheck="false"></textarea>
+      <div class="row">
+        <button id="save" class="main">Guardar</button>
+        <button id="syncBtn">Guardar e sincronizar</button>
+        <button id="cancel">Cancelar</button>
+        <span class="spacer"></span>
+        <button id="export" class="small">Exportar tudo</button>
+      </div>
+      <div class="row"><span class="msg" id="msg"></span></div>
+    </div>
+
+    <div id="sync" hidden>
+      <button id="tap" class="main">Marcar verso (espaço)</button>
+      <div class="row">
+        <button id="syncUndo" class="small">Desfazer</button>
+        <button id="syncStop" class="small">Terminar</button>
+      </div>
     </div>
   </section>
 
   <ol id="list"></ol>
-  <p class="note">O som vem do YouTube, mas é tocado aqui. Se alguma música não puder ser incorporada, é saltada automaticamente.</p>
 </main>
 
 <script>
   // Para acrescentar músicas, basta juntar uma linha: título + id do vídeo.
   const SONGS = [
-    { title: "Luz terna e suave",                          id: "Ilt5ynzqasQ" },
-    { title: "Aleluia (J. Roux, harm. A. Cartageno)",      id: "OJQvaeJGNYI" },
-    { title: "Entrega",                                    id: "AxiRaYoxERE" },
-    { title: "Oração a Santo Inácio",                      id: "xpuB46CQ2ls" },
-    { title: "Naquela noite",                              id: "AUq8i2T4X7s" },
-    { title: "Francesa",                                   id: "kT-JpiQG8Z0" },
-    { title: "Sopro leve",                                 id: "eeWsrVfUQa4" },
-    { title: "Consagração a Nossa Senhora",                id: "WUEsEDZnGH8" },
-    { title: "Porque toda a vida vem de Ti",               id: "8maklBbb-k8" },
-    { title: "Deus é amor",                                id: "xcBKr8LQwEY" },
+    { title: "Luz terna e suave",                     id: "Ilt5ynzqasQ" },
+    { title: "Aleluia (J. Roux, harm. A. Cartageno)", id: "OJQvaeJGNYI" },
+    { title: "Entrega",                               id: "AxiRaYoxERE" },
+    { title: "Oração a Santo Inácio",                 id: "xpuB46CQ2ls" },
+    { title: "Naquela noite",                         id: "AUq8i2T4X7s" },
+    { title: "Francesa",                              id: "kT-JpiQG8Z0" },
+    { title: "Sopro leve",                            id: "eeWsrVfUQa4" },
+    { title: "Consagração a Nossa Senhora",           id: "WUEsEDZnGH8" },
+    { title: "Porque toda a vida vem de Ti",          id: "8maklBbb-k8" },
+    { title: "Deus é amor",                           id: "xcBKr8LQwEY" },
   ];
 
-  const $ = (id) => document.getElementById(id);
-  const listEl = $("list"), nowEl = $("now"), playBtn = $("play");
-  let player = null, ready = false, current = 0, playing = false;
-  let shuffle = false, repeat = true, failures = 0;
+  // Letras e tons que vêm com a página, por id do vídeo: { key: "Ré", lrc: "[00:12.30] verso\n..." }.
+  // Cole aqui o resultado de "Exportar tudo" para que fiquem disponíveis em todos os dispositivos.
+  const DATA = {};
 
+  const $ = (id) => document.getElementById(id);
+  const listEl = $("list"), linesEl = $("lines"), seekEl = $("seek");
+  let player = null, ready = false, playing = false, failures = 0;
+  let order = SONGS.map((_, i) => i), pos = 0;
+  let shuffle = false, repeat = "off";          // "off" | "all" | "one"
+  let lines = [], curLine = -1, seeking = false, syncing = false, syncAt = 0, revealTimer = 0;
+  const REPEAT_LABEL = { off: "Repetir: não", all: "Repetir: lista", one: "Repetir: esta" };
+
+  const cur = () => order[pos];
+  const fmt = (s) => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+
+  /* ---------- stored lyrics / key ---------- */
+  function load(id) {
+    try { const v = JSON.parse(localStorage.getItem("musicas:" + id)); if (v) return v; } catch (e) {}
+    return DATA[id] || { key: "", lrc: "" };
+  }
+  function store(id, v) { try { localStorage.setItem("musicas:" + id, JSON.stringify(v)); } catch (e) {} }
+
+  // LRC-style: an optional [mm:ss.xx] stamp in front of each line.
+  function parse(lrc) {
+    return (lrc || "").replace(/\s+$/, "").split("\n").map((raw) => {
+      const m = raw.match(/^\s*\[(\d+):(\d+(?:\.\d+)?)\]\s?(.*)$/);
+      return m ? { t: +m[1] * 60 + +m[2], text: m[3].trim() } : { t: null, text: raw.trim() };
+    });
+  }
+  function serialize(ls) {
+    return ls.map((l) => {
+      if (l.t == null) return l.text;
+      const m = Math.floor(l.t / 60), s = (l.t - m * 60).toFixed(2).padStart(5, "0");
+      return "[" + String(m).padStart(2, "0") + ":" + s + "] " + l.text;
+    }).join("\n");
+  }
+
+  /* ---------- rendering ---------- */
   SONGS.forEach((s, i) => {
     const li = document.createElement("li");
     const b = document.createElement("button");
-    b.innerHTML = '<span class="num"></span><span class="title"></span>';
+    b.innerHTML = '<span class="num"></span><span class="title"></span><span class="k"></span>';
     b.children[0].textContent = i + 1;
     b.children[1].textContent = s.title;
-    b.addEventListener("click", () => play(i));
+    b.addEventListener("click", () => play(order.indexOf(i)));
     li.appendChild(b);
     listEl.appendChild(li);
   });
 
   function render() {
+    const s = SONGS[cur()], d = load(s.id);
     [...listEl.children].forEach((li, i) => {
-      li.classList.toggle("current", i === current);
-      li.firstChild.setAttribute("aria-current", i === current ? "true" : "false");
+      li.classList.toggle("current", i === cur());
+      li.firstChild.setAttribute("aria-current", i === cur());
+      li.firstChild.children[2].textContent = load(SONGS[i].id).key || "";
     });
-    nowEl.innerHTML = "";
-    nowEl.append(SONGS[current].title + " ");
-    const sm = document.createElement("small");
-    sm.textContent = (current + 1) + " / " + SONGS.length;
-    nowEl.append(sm);
-    playBtn.textContent = playing ? "⏸ Pausa" : "▶ Tocar";
+    $("now").textContent = s.title;
+    $("key").textContent = d.key ? "Tom: " + d.key : "";
+    $("play").textContent = playing ? "⏸" : "▶";
+    $("play").setAttribute("aria-label", playing ? "Pausa" : "Tocar");
   }
 
-  function play(i) {
-    current = (i + SONGS.length) % SONGS.length;
-    render();
-    if (ready) player.loadVideoById(SONGS[current].id);
+  function renderLyrics() {
+    lines = parse(load(SONGS[cur()].id).lrc);
+    curLine = -1;
+    linesEl.innerHTML = "";
+    const has = lines.some((l) => l.text);
+    const timed = lines.some((l) => l.t != null);
+    linesEl.classList.toggle("plain", !timed && !syncing);
+    if (!has) {
+      const p = document.createElement("p");
+      p.className = "empty"; p.textContent = "Sem letra.";
+      linesEl.appendChild(p);
+    } else lines.forEach((l) => {
+      const p = document.createElement("p");
+      if (!l.text) p.className = "gap";
+      p.textContent = l.text;
+      if (l.t != null && !syncing) {
+        p.dataset.t = l.t;
+        p.addEventListener("click", () => { if (ready) { player.seekTo(l.t, true); player.playVideo(); } });
+      }
+      linesEl.appendChild(p);
+    });
+    linesEl.scrollTop = 0;
   }
 
-  function nextIndex() {
-    if (shuffle && SONGS.length > 1) {
-      let j;
-      do { j = Math.floor(Math.random() * SONGS.length); } while (j === current);
-      return j;
-    }
-    return current + 1;
+  function highlight(i) {
+    if (i === curLine) return;
+    curLine = i;
+    [...linesEl.children].forEach((p, j) => {
+      p.classList.toggle("cur", j === i);
+      p.classList.toggle("done", syncing && j < i);
+    });
+    const p = linesEl.children[i];
+    if (p) linesEl.scrollTop = p.offsetTop - linesEl.offsetTop - linesEl.clientHeight / 2 + p.clientHeight / 2;
   }
 
-  function advance(auto) {
-    const n = nextIndex();
-    if (auto && !repeat && !shuffle && n >= SONGS.length) { playing = false; render(); return; }
-    play(n);
+  /* ---------- playback ---------- */
+  function play(p) {
+    if (syncing) stopSync(false);
+    pos = (p + order.length) % order.length;
+    render(); renderLyrics();
+    seekEl.value = 0; $("cur").textContent = "0:00"; $("dur").textContent = "0:00";
+    if (ready) { player.loadVideoById(SONGS[cur()].id); watchStart(); }
   }
 
-  $("next").addEventListener("click", () => advance(false));
-  $("prev").addEventListener("click", () => play(current - 1));
-  playBtn.addEventListener("click", () => {
+  function ended() {
+    if (syncing) { stopSync(true); return; }
+    if (repeat === "one") { player.seekTo(0, true); player.playVideo(); return; }
+    if (pos + 1 < order.length) return play(pos + 1);
+    if (repeat === "all") return play(0);
+    playing = false; render();
+  }
+
+  // If a tap on our button is not enough to start sound (some phones), show the video to tap on.
+  function watchStart() {
+    clearTimeout(revealTimer);
+    revealTimer = setTimeout(() => { if (!playing) $("frame").classList.add("reveal"); }, 3000);
+  }
+
+  $("next").addEventListener("click", () => play(pos + 1));
+  $("prev").addEventListener("click", () => play(pos - 1));
+  $("play").addEventListener("click", () => {
     if (!ready) return;
-    if (playing) player.pauseVideo(); else player.playVideo();
+    if (playing) player.pauseVideo(); else { player.playVideo(); watchStart(); }
   });
   $("shuffle").addEventListener("click", (e) => {
-    shuffle = !shuffle; e.currentTarget.setAttribute("aria-pressed", shuffle);
+    shuffle = !shuffle;
+    const c = cur(), rest = SONGS.map((_, i) => i).filter((i) => i !== c);
+    if (shuffle) {
+      for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
+      order = [c, ...rest]; pos = 0;
+    } else { order = SONGS.map((_, i) => i); pos = c; }
+    e.currentTarget.setAttribute("aria-pressed", shuffle);
+    e.currentTarget.classList.toggle("on", shuffle);
   });
   $("repeat").addEventListener("click", (e) => {
-    repeat = !repeat; e.currentTarget.setAttribute("aria-pressed", repeat);
+    repeat = { off: "all", all: "one", one: "off" }[repeat];
+    e.currentTarget.textContent = REPEAT_LABEL[repeat];
+    e.currentTarget.classList.toggle("on", repeat !== "off");
   });
 
+  seekEl.addEventListener("input", () => {
+    seeking = true;
+    if (ready) $("cur").textContent = fmt(seekEl.value / 1000 * (player.getDuration() || 0));
+  });
+  seekEl.addEventListener("change", () => {
+    if (ready) player.seekTo(seekEl.value / 1000 * (player.getDuration() || 0), true);
+    seeking = false;
+  });
+
+  setInterval(() => {
+    if (!ready || !player.getCurrentTime) return;
+    const t = player.getCurrentTime() || 0, d = player.getDuration() || 0;
+    if (!seeking) { seekEl.value = d ? Math.round(t / d * 1000) : 0; $("cur").textContent = fmt(t); }
+    $("dur").textContent = fmt(d);
+    if (!syncing) {
+      let i = -1;
+      lines.forEach((l, j) => { if (l.t != null && l.t <= t + 0.15) i = j; });
+      highlight(i);
+    }
+  }, 200);
+
+  /* ---------- editing and tap-to-sync ---------- */
+  function show(which) { ["view", "edit", "sync"].forEach((n) => { $(n).hidden = n !== which && !(n === "view" && which === "sync"); }); $("editBtn").hidden = which === "sync"; }
+
+  $("editBtn").addEventListener("click", () => {
+    const d = load(SONGS[cur()].id);
+    $("keyIn").value = d.key || ""; $("lrcIn").value = d.lrc || ""; $("msg").textContent = "";
+    show("edit");
+  });
+  function saveEdit() {
+    store(SONGS[cur()].id, { key: $("keyIn").value.trim(), lrc: $("lrcIn").value });
+    render(); renderLyrics();
+  }
+  $("save").addEventListener("click", () => { saveEdit(); show("view"); });
+  $("cancel").addEventListener("click", () => show("view"));
+  $("export").addEventListener("click", async () => {
+    const out = {};
+    SONGS.forEach((s) => { const d = load(s.id); if (d.key || d.lrc) out[s.id] = d; });
+    const text = JSON.stringify(out, null, 2);
+    try { await navigator.clipboard.writeText(text); $("msg").textContent = "Copiado."; }
+    catch (e) { $("lrcIn").value = text; $("msg").textContent = "Copie o texto acima."; }
+  });
+
+  $("syncBtn").addEventListener("click", () => {
+    saveEdit();
+    if (!ready || !lines.some((l) => l.text)) { show("view"); return; }
+    syncing = true;
+    renderLyrics();
+    lines.forEach((l) => { l.t = null; });
+    syncAt = nextText(-1);
+    show("sync"); highlight(syncAt);
+    player.seekTo(0, true); player.playVideo(); watchStart();
+    $("tap").focus();
+  });
+  function nextText(i) { do { i++; } while (i < lines.length && !lines[i].text); return i; }
+  function tap() {
+    if (!syncing || syncAt >= lines.length) return;
+    lines[syncAt].t = Math.max(0, Math.round(player.getCurrentTime() * 100) / 100);
+    syncAt = nextText(syncAt);
+    if (syncAt >= lines.length) stopSync(true); else highlight(syncAt);
+  }
+  function stopSync(save) {
+    if (!syncing) return;
+    syncing = false;
+    if (save) { const id = SONGS[cur()].id; store(id, { key: load(id).key, lrc: serialize(lines) }); }
+    show("view"); renderLyrics();
+  }
+  $("tap").addEventListener("click", tap);
+  $("syncUndo").addEventListener("click", () => {
+    let i = syncAt - 1;
+    while (i >= 0 && !lines[i].text) i--;
+    if (i < 0) return;
+    lines[i].t = null; syncAt = i; highlight(i);
+    const prev = lines.slice(0, i).reverse().find((l) => l.t != null);
+    player.seekTo(prev ? Math.max(0, prev.t - 2) : 0, true);
+  });
+  $("syncStop").addEventListener("click", () => stopSync(true));
+  document.addEventListener("keydown", (e) => {
+    if (syncing && e.code === "Space") { e.preventDefault(); tap(); }
+  });
+
+  /* ---------- YouTube ---------- */
   window.onYouTubeIframeAPIReady = function () {
     player = new YT.Player("yt", {
       host: "https://www.youtube-nocookie.com",
       videoId: SONGS[0].id,
-      playerVars: { rel: 0, playsinline: 1, modestbranding: 1 },
+      playerVars: { rel: 0, playsinline: 1, controls: 1 },
       events: {
         onReady: () => { ready = true; render(); },
         onStateChange: (e) => {
-          if (e.data === YT.PlayerState.PLAYING) { playing = true; failures = 0; }
+          if (e.data === YT.PlayerState.PLAYING) {
+            playing = true; failures = 0;
+            clearTimeout(revealTimer); $("frame").classList.remove("reveal");
+          }
           else if (e.data === YT.PlayerState.PAUSED) playing = false;
-          else if (e.data === YT.PlayerState.ENDED) { playing = false; advance(true); return; }
+          else if (e.data === YT.PlayerState.ENDED) { playing = false; ended(); return; }
           render();
         },
         onError: () => {
           // Vídeo indisponível ou sem permissão para incorporar: marca e salta.
-          listEl.children[current].classList.add("failed");
-          if (++failures < SONGS.length) advance(true);
+          listEl.children[cur()].classList.add("failed");
+          if (++failures < SONGS.length && pos + 1 < order.length) play(pos + 1);
         },
       },
     });
   };
 
-  render();
-  nowEl.textContent = "A carregar…";
+  render(); renderLyrics();
   const tag = document.createElement("script");
   tag.src = "https://www.youtube.com/iframe_api";
-  tag.onerror = () => { nowEl.textContent = "Não foi possível ligar ao YouTube."; };
+  tag.onerror = () => { $("now").textContent = "Não foi possível ligar ao YouTube."; };
   document.head.appendChild(tag);
 </script>
 </body>
